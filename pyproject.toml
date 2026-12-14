@@ -1,0 +1,106 @@
+[project]
+name = "dictate"
+version = "0.1.0"
+description = "Local-first voice dictation daemon"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "User", email = "user@example.com" }]
+dependencies = [
+    "pydantic>=2.6",
+    "platformdirs>=4.0",
+    "tomli-w>=1.0",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+# WHY: heavy or hardware-specific packages are extras so `make check` and the
+# core tests run on a machine without a microphone, GPU, or evdev.
+audio = ["sounddevice>=0.4.6", "webrtcvad-wheels>=2.0.10"]
+stt = ["faster-whisper>=1.1.0"]
+x11 = ["evdev>=1.7"]
+all = ["dictate[audio,stt,x11]"]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "import-linter>=2.0",
+    "pre-commit>=3.7",
+]
+
+[project.scripts]
+dictate = "dictate.cli.main:main"
+
+[project.urls]
+Homepage = "https://example.com/dictate"
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C90", "ASYNC", "S603", "S604"]
+ignore = []
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.lint.per-file-ignores]
+# WHY: adapters shell out on purpose, always with argument lists (never shell=True).
+"src/dictate/platform_adapters/**" = ["S603"]
+"tests/**" = ["S603", "ASYNC109", "ASYNC110"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+mypy_path = "src"
+packages = ["dictate"]
+
+[[tool.mypy.overrides]]
+# WHY: these libraries ship no type stubs.
+module = ["evdev.*", "sounddevice.*", "webrtcvad.*", "faster_whisper.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+addopts = "-ra -q -m 'not hardware'"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["hardware: needs a real microphone, keyboard device, or X display (excluded by default)"]
+
+[tool.importlinter]
+root_package = "dictate"
+
+[[tool.importlinter.contracts]]
+name = "Core never imports platform adapters, providers, or pipeline"
+type = "forbidden"
+source_modules = ["dictate.core"]
+forbidden_modules = [
+    "dictate.platform_adapters",
+    "dictate.providers",
+    "dictate.pipeline",
+    "dictate.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "Pipeline and providers never import platform adapters"
+type = "forbidden"
+source_modules = ["dictate.pipeline", "dictate.providers"]
+forbidden_modules = ["dictate.platform_adapters", "dictate.cli"]
+
+[[tool.importlinter.contracts]]
+name = "Wayland and X11 adapters are independent"
+type = "independence"
+modules = [
+    "dictate.platform_adapters.linux_x11",
+    "dictate.platform_adapters.linux_wayland",
+]

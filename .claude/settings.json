@@ -1,0 +1,26 @@
+{
+  "theme": "light",
+  "permissions": {
+    "allow": [
+      "Bash(pytest *)",
+      "Bash(python3 -m pytest *)",
+      "Bash(python3 -m ruff *)",
+      "Bash(python3 -m mypy *)",
+      "Bash(ruff check *)",
+      "Bash(ruff format *)",
+      "Bash(find *)",
+      "Bash(grep *)",
+      "Bash(ls *)",
+      "Bash(cat *)",
+      "Bash(which *)",
+      "Bash(xdotool *)",
+      "Bash(xclip *)",
+      "Bash(notify-send *)",
+      "Bash(systemctl *)",
+      "Bash(systemd *)",
+      "Bash(uv *)",
+      "Bash(uvicorn *)",
+      "Bash(fastapi *)"
+    ]
+  }
+}
